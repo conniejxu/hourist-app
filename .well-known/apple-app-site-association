@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["BTCR46B9M8.com.conniexu.hourist"],
+        "components": [
+          { "/": "/invite*", "comment": "A friend's invite" },
+          { "/": "/match*", "comment": "A planner quiz result" }
+        ]
+      }
+    ]
+  }
+}
