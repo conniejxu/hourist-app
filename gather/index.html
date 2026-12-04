@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You're invited · The Gatherist</title>
+<meta name="description" content="RSVP and pick what to bring.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --cover:#5A1A3C; --on:#FBF7EC; --page:#FBF7EC; --ink:#32142A; --muted:#75606B; --card:#FFFDF8; --line:#EBE0CF; --tint:#F7EEDB; --butter:#F5E3A1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font-family:"DM Sans", -apple-system, sans-serif; }
+  .hero { background:var(--cover); color:var(--on); padding:48px 20px 40px; }
+  .wrap { max-width:480px; margin:0 auto; }
+  .eyebrow { font-weight:700; font-size:12px; letter-spacing:.18em; text-transform:uppercase; opacity:.85; }
+  h1 { font-family:Newsreader, Georgia, serif; font-weight:400; font-style:italic; font-size:44px; line-height:1.05; margin:12px 0 14px; text-wrap:balance; }
+  h2 { font-family:Newsreader, Georgia, serif; font-weight:400; font-size:26px; margin:0 0 12px; }
+  h2 em { font-style:italic; }
+  .when { font-size:17px; line-height:1.5; }
+  .badge { display:inline-block; margin-top:14px; padding:6px 14px; border-radius:999px; background:var(--butter); color:#5A1A3C; font-weight:700; font-size:13px; }
+  main { max-width:480px; margin:0 auto; padding:24px 20px 48px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:18px; margin:0 0 18px; }
+  p { font-size:15px; line-height:1.55; margin:0 0 12px; text-wrap:pretty; }
+  .muted { color:var(--muted); font-size:13px; }
+  label { display:block; font-weight:500; font-size:13px; color:var(--muted); margin:12px 0 6px; }
+  input, textarea, select { width:100%; font:inherit; font-size:16px; color:var(--ink); background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:12px 14px; }
+  input:focus, textarea:focus, select:focus { outline:2px solid var(--cover); outline-offset:1px; }
+  .choices { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .choice { font:inherit; font-size:15px; font-weight:500; min-height:48px; border-radius:999px; border:1.5px solid var(--line); background:var(--tint); color:var(--ink); cursor:pointer; }
+  .choice[aria-pressed="true"] { background:var(--cover); color:var(--on); border-color:var(--cover); }
+  .btn { display:block; width:100%; text-align:center; text-decoration:none; font:inherit; font-weight:700; font-size:16px; min-height:52px; line-height:52px; border-radius:999px; border:0; background:var(--cover); color:var(--on); cursor:pointer; margin-top:16px; }
+  .btn.line { background:transparent; color:var(--cover); border:1.5px solid var(--cover); line-height:49px; }
+  .row { display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .row .label { flex:1; font-size:15px; }
+  .row .who { font-size:13px; color:var(--muted); }
+  .claim { font:inherit; font-size:13px; font-weight:700; min-height:40px; padding:0 14px; border-radius:999px; border:1.5px solid var(--cover); background:transparent; color:var(--cover); cursor:pointer; }
+  .claim.mine { background:var(--cover); color:var(--on); }
+  .done { background:var(--butter); color:#5A1A3C; border-radius:16px; padding:14px 16px; font-weight:500; margin-top:14px; }
+  .error { color:#9B2335; font-size:14px; margin-top:10px; }
+  .links { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .links .btn { margin-top:8px; font-size:14px; }
+  footer { text-align:center; padding:8px 20px 40px; }
+  footer a { color:var(--muted); font-size:13px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow" id="eyebrow">You're invited</div>
+    <h1 id="title">Loading the invite…</h1>
+    <div class="when" id="when"></div>
+    <div class="when" id="where"></div>
+    <div class="badge" id="pups" hidden>Pups welcome</div>
+  </div>
+</header>
+
+<main>
+  <div class="card" id="missing" hidden>
+    <h2>This invite <em>isn't here.</em></h2>
+    <p>The link may be mistyped, or the host took the page down. Ask them for a fresh link.</p>
+  </div>
+
+  <div id="content" hidden>
+    <div class="card" id="notesCard" hidden><p id="notes" style="white-space:pre-line;margin:0"></p></div>
+
+    <div class="card">
+      <h2>Can you <em>make it?</em></h2>
+      <p class="muted" id="goingLine"></p>
+      <form id="rsvpForm" novalidate>
+        <label for="name">Your name</label>
+        <input id="name" autocomplete="name" placeholder="First and last name" maxlength="80">
+        <label>Your answer</label>
+        <div class="choices" role="group" aria-label="Your answer">
+          <button type="button" class="choice" data-rsvp="going" aria-pressed="false">Going</button>
+          <button type="button" class="choice" data-rsvp="maybe" aria-pressed="false">Maybe</button>
+          <button type="button" class="choice" data-rsvp="cant" aria-pressed="false">Can't</button>
+        </div>
+        <div id="extra">
+          <label for="plus">Bringing anyone?</label>
+          <select id="plus">
+            <option value="0">Just me</option><option value="1">Plus one</option><option value="2">Plus two</option>
+            <option value="3">Plus three</option><option value="4">Plus four</option>
+          </select>
+          <label for="dietary">Dietary needs or allergies</label>
+          <input id="dietary" maxlength="300" placeholder="Optional">
+        </div>
+        <label for="note">Note for the host</label>
+        <textarea id="note" rows="2" maxlength="500" placeholder="Optional"></textarea>
+        <div class="error" id="rsvpError" role="alert"></div>
+        <button class="btn" type="submit" id="send">Send my answer</button>
+        <div class="done" id="sent" hidden></div>
+      </form>
+    </div>
+
+    <div class="card" id="slotsCard" hidden>
+      <h2>Who's bringing <em>what</em></h2>
+      <p class="muted">Tap one to bring it. Add your name above first.</p>
+      <div id="slots"></div>
+      <div class="error" id="slotError" role="alert"></div>
+    </div>
+
+    <div class="card">
+      <h2>Save the <em>date</em></h2>
+      <div class="links">
+        <a class="btn line" id="ics" download="invite.ics">Add to calendar</a>
+        <a class="btn line" id="map" target="_blank" rel="noopener">Directions</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer><a href="https://thehourist.com">Planned with The Gatherist</a></footer>
+
+<script>
+(function () {
+  var API = "https://bkrhwgffmqufqlpgsssj.supabase.co/rest/v1/rpc/";
+  var KEY = "sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG";
+  var token = new URLSearchParams(location.search).get("e") || "";
+  var data = null, choice = "";
+
+  function store(get, k, v) { try { return get ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } }
+  var guestKey = store(true, "gather.guest");
+  if (!guestKey) {
+    guestKey = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, "");
+    store(false, "gather.guest", guestKey);
+  }
+
+  function call(fn, body) {
+    return fetch(API + fn, {
+      method: "POST",
+      headers: { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || "Something went wrong"); return j; }); });
+  }
+  function $(id) { return document.getElementById(id); }
+  function text(id, v) { $(id).textContent = v; }
+
+  function render(d) {
+    data = d;
+    if (!d) { $("missing").hidden = false; text("title", "Invite not found"); return; }
+    $("content").hidden = false;
+    if (/^[0-9A-Fa-f]{6}$/.test(d.cover_hex || "")) {
+      document.documentElement.style.setProperty("--cover", "#" + d.cover_hex);
+      var n = parseInt(d.cover_hex, 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+      if (0.299 * r + 0.587 * g + 0.114 * b > 160) document.documentElement.style.setProperty("--on", "#32142A");
+    }
+    document.title = (d.title || "You're invited") + " · The Gatherist";
+    text("eyebrow", d.host_name ? d.host_name + " invites you" : "You're invited");
+    text("title", d.title || "A gathering");
+    if (d.starts_at) {
+      var t = new Date(d.starts_at);
+      text("when", t.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + " at " +
+        t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
+    }
+    text("where", [d.location, d.address].filter(Boolean).join(" · "));
+    $("pups").hidden = !d.pups_welcome;
+    if (d.notes) { $("notesCard").hidden = false; text("notes", d.notes); }
+    var names = d.going_names || [];
+    text("goingLine", d.going > 0 ? d.going + " going" + (names.length ? ": " + names.slice(0, 8).join(", ") + (names.length > 8 ? " and more" : "") : "") : "Be the first to reply.");
+
+    if (d.me) {
+      if (!$("name").value) $("name").value = d.me.name || "";
+      if (!choice) pick(d.me.rsvp);
+      $("plus").value = String(d.me.plus_ones || 0);
+      if (!$("dietary").value) $("dietary").value = d.me.dietary || "";
+      if (!$("note").value) $("note").value = d.me.note || "";
+      $("send").textContent = "Update my answer";
+    }
+
+    var slots = d.slots || [];
+    $("slotsCard").hidden = slots.length === 0;
+    var box = $("slots"); box.innerHTML = "";
+    slots.forEach(function (s) {
+      var row = document.createElement("div"); row.className = "row";
+      var l = document.createElement("div"); l.className = "label"; l.textContent = s.label;
+      var who = document.createElement("div"); who.className = "who";
+      who.textContent = s.mine ? "You" : (s.claimed_by ? s.claimed_by : "");
+      row.appendChild(l); row.appendChild(who);
+      if (!s.claimed_by || s.mine) {
+        var b = document.createElement("button"); b.type = "button";
+        b.className = "claim" + (s.mine ? " mine" : "");
+        b.textContent = s.mine ? "I'm bringing it" : "I'll bring it";
+        b.setAttribute("aria-label", (s.mine ? "Stop bringing " : "Bring ") + s.label);
+        b.onclick = function () { claim(s.id, !s.mine); };
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    });
+
+    if (d.starts_at) {
+      var start = new Date(d.starts_at), end = new Date(start.getTime() + 3 * 3600 * 1000);
+      function f(x) { return x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
+      function esc(s) { return String(s || "").replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n"); }
+      var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//The Gatherist//EN", "BEGIN:VEVENT",
+        "UID:" + token + "@gatherist", "DTSTAMP:" + f(new Date()), "DTSTART:" + f(start), "DTEND:" + f(end),
+        "SUMMARY:" + esc(d.title), "LOCATION:" + esc([d.location, d.address].filter(Boolean).join(", ")),
+        "DESCRIPTION:" + esc(location.href), "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+      $("ics").href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+    }
+    var place = d.address || d.location;
+    $("map").hidden = !place;
+    if (place) $("map").href = "https://maps.apple.com/?daddr=" + encodeURIComponent(place);
+  }
+
+  function pick(v) {
+    choice = v;
+    Array.prototype.forEach.call(document.querySelectorAll(".choice"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.rsvp === v)); });
+    $("extra").hidden = v === "cant";
+    text("rsvpError", "");
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".choice"), function (b) { b.onclick = function () { pick(b.dataset.rsvp); }; });
+  $("name").addEventListener("input", function () { text("rsvpError", ""); text("slotError", ""); });
+
+  $("rsvpForm").onsubmit = function (e) {
+    e.preventDefault();
+    var name = $("name").value.trim();
+    if (!name) { text("rsvpError", "Add your name first."); $("name").focus(); return; }
+    if (!choice) { text("rsvpError", "Pick Going, Maybe or Can't."); return; }
+    $("send").disabled = true;
+    call("gather_rsvp", { p_token: token, p_guest_key: guestKey, p_name: name, p_rsvp: choice,
+      p_plus_ones: choice === "cant" ? 0 : parseInt($("plus").value, 10), p_dietary: $("dietary").value, p_note: $("note").value })
+      .then(function (d) {
+        render(d);
+        $("sent").hidden = false;
+        text("sent", choice === "going" ? "You're on the list. See you there!" : choice === "maybe" ? "Got it. Update anytime from this page." : "Thanks for letting the host know.");
+      })
+      .catch(function (err) { text("rsvpError", err.message === "guest list is full" ? "The guest list is full." : "That didn't send. Check your connection and try again."); })
+      .then(function () { $("send").disabled = false; });
+  };
+
+  function claim(id, on) {
+    var name = $("name").value.trim();
+    if (on && !name) { text("slotError", "Add your name in the reply above first."); $("name").focus(); return; }
+    call("gather_claim", { p_token: token, p_guest_key: guestKey, p_slot: id, p_name: name, p_claim: on })
+      .then(render).catch(function () { text("slotError", "That didn't save. Try again."); });
+  }
+
+  if (!token) { render(null); return; }
+  call("gather_public", { p_token: token, p_guest_key: guestKey }).then(render).catch(function () { render(null); });
+})();
+</script>
+</body>
+</html>
