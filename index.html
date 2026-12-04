@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hourist app</title>
+<meta name="description" content="Plan your whole life in The Hourist app for iPhone and iPad.">
+<meta name="apple-itunes-app" content="app-id=6842365926">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Montserrat:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --page:#F7F2EA; --ink:#1F2A33; --muted:#6B7379; --blue:#55697A; --card:#FFFFFF; --line:#E6DED2; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font-family:Montserrat, -apple-system, sans-serif; font-weight:300; }
+  main { max-width:440px; margin:0 auto; padding:56px 20px 40px; }
+  .eyebrow { font-weight:600; font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--blue); }
+  h1 { font-family:"Cormorant Garamond", serif; font-weight:500; font-size:44px; line-height:1.05; margin:10px 0 14px; }
+  h1 em { font-style:italic; }
+  p { font-size:15px; line-height:1.55; margin:0 0 14px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin:22px 0; }
+  .code { font-family:"Cormorant Garamond", serif; font-size:34px; letter-spacing:.06em; margin:4px 0 2px; }
+  .btn { display:block; text-align:center; text-decoration:none; font-weight:600; font-size:12px; letter-spacing:.18em; text-transform:uppercase; border-radius:999px; padding:16px 18px; margin:10px 0; }
+  .fill { background:var(--ink); color:var(--page); }
+  .line { border:1px solid var(--ink); color:var(--ink); }
+  footer { text-align:center; margin-top:28px; }
+  footer a { color:var(--blue); font-size:13px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">The Hourist</div>
+  <h1 id="title">Your whole life, <em>planned.</em></h1>
+  <p id="lead">The Hourist app keeps your planner, Edits, and routines on your iPhone and iPad.</p>
+
+  <div class="card" id="invite" hidden>
+    <div class="muted">Your friend's code</div>
+    <div class="code" id="code"></div>
+    <p class="muted" style="margin:0">Get the app, then open this link again, or add the code in Your Hourist › Account.</p>
+  </div>
+
+  <a class="btn fill" href="https://apps.apple.com/app/id6842365926">Get The Hourist app</a>
+  <a class="btn line" id="open" href="hourist://" hidden>I have the app. Open it.</a>
+
+  <footer><a href="https://thehourist.com">thehourist.com</a></footer>
+</main>
+<script>
+  var q = new URLSearchParams(location.search);
+  var path = location.pathname;
+  var code = (q.get('code') || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
+  var open = document.getElementById('open');
+  if (path.indexOf('/invite') === 0 && code) {
+    document.getElementById('title').innerHTML = 'You’re <em>invited.</em>';
+    document.getElementById('lead').textContent = 'A friend plans their whole life in The Hourist and sent you their code. Join with it so they get credit.';
+    document.getElementById('code').textContent = code;
+    document.getElementById('invite').hidden = false;
+    open.href = 'hourist://invite?code=' + encodeURIComponent(code);
+    open.hidden = false;
+  } else if (path.indexOf('/match') === 0 && (q.get('planner') || q.get('match'))) {
+    document.getElementById('title').innerHTML = 'Your planner, <em>matched.</em>';
+    document.getElementById('lead').textContent = 'Get the app, then open this link again to set up the planner that fits your life.';
+    open.href = 'hourist://match' + location.search;
+    open.hidden = false;
+  }
+</script>
+</body>
+</html>
