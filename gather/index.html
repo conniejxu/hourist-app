@@ -81,6 +81,8 @@
   .stickers { font-size:18px; letter-spacing:10px; margin:8px 0 -4px; }
   .stickers:empty { display:none; }
   .lookNote { font-family:Newsreader, Georgia, serif; font-style:italic; font-size:19px; line-height:1.45; margin:0 0 12px; opacity:.95; }
+  .dishlinks { display:flex; flex-wrap:wrap; gap:12px; margin-top:6px; font-size:13px; font-weight:700; }
+  .dishlinks a { color:var(--cover); }
   .copyrow { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; font-size:14px; }
   .look-elegant { text-align:center; }
   .look-elegant .wrap { border:2px solid #CDA866; outline:1px solid rgba(205,168,102,.6); outline-offset:-10px; padding:28px 18px; }
@@ -316,6 +318,17 @@
         s.tags.forEach(function (t) { var c = document.createElement("span"); c.className = "tag"; c.textContent = t; tg.appendChild(c); });
         what.appendChild(tg);
       }
+      var links = document.createElement("div"); links.className = "dishlinks";
+      if (/^https:\/\/[^\s"<>]{1,300}$/.test(s.recipe_url || "")) {
+        var rl = document.createElement("a"); rl.href = s.recipe_url; rl.target = "_blank"; rl.rel = "noopener";
+        rl.textContent = "Get the recipe"; links.appendChild(rl);
+      }
+      if (after && (s.loved || s.loves)) {
+        var sv = document.createElement("a");
+        sv.href = "recipist://save?title=" + encodeURIComponent(s.label) + "&from=" + encodeURIComponent(data && data.title || "") + "&list=want";
+        sv.textContent = "Save to The Recipist"; links.appendChild(sv);
+      }
+      if (links.childNodes.length) what.appendChild(links);
       row.appendChild(what);
       if (after) {
         if (d.me) {
