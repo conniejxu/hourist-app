@@ -58,6 +58,15 @@
   .compose { display:flex; gap:8px; margin-top:12px; align-items:flex-end; }
   .compose textarea { flex:1; }
   .compose .btn { width:auto; padding:0 18px; margin-top:0; min-height:48px; line-height:48px; }
+  .owe { display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
+  .owe:first-of-type { border-top:0; }
+  .owe .label { flex:1; font-size:15px; }
+  .owe .amt { font-weight:700; font-size:17px; }
+  .owe .pay { width:auto; padding:0 18px; margin-top:0; min-height:44px; line-height:44px; font-size:14px; }
+  .lines { margin-top:10px; font-size:14px; }
+  .lines div { display:flex; justify-content:space-between; padding:4px 0; color:var(--muted); }
+  .bring { margin:0 0 12px; padding-left:20px; font-size:15px; line-height:1.7; }
+  .two { display:grid; grid-template-columns:1fr 120px; gap:8px; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -128,6 +137,30 @@
       <p class="muted">Tap one to bring it. Add your name above first.</p>
       <div id="slots"></div>
       <div class="error" id="slotError" role="alert"></div>
+    </div>
+
+    <div class="card" id="mineCard" hidden>
+      <h2>Your <em>part</em></h2>
+      <div id="bringBox" hidden>
+        <p class="muted">You're picking up</p>
+        <ul class="bring" id="bring"></ul>
+      </div>
+      <div id="moneyBox" hidden>
+        <div id="owes"></div>
+        <div class="lines" id="lines"></div>
+      </div>
+      <div id="spendBox" hidden>
+        <p class="muted" style="margin-top:14px">Paid for something for the group? Log it and the host adds it to the split.</p>
+        <form id="spendForm" novalidate>
+          <div class="two">
+            <input id="spendLabel" maxlength="80" placeholder="What, like wine" aria-label="What you paid for">
+            <input id="spendAmount" inputmode="decimal" placeholder="$0.00" aria-label="Amount">
+          </div>
+          <button class="btn line" type="submit" id="spendSend">Log it</button>
+        </form>
+        <div class="error" id="spendError" role="alert"></div>
+        <div class="lines" id="mySpends"></div>
+      </div>
     </div>
 
     <div class="card" id="wallCard" hidden>
@@ -250,11 +283,89 @@
         "DESCRIPTION:" + esc(location.href), "END:VEVENT", "END:VCALENDAR"].join("\r\n");
       $("ics").href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
     }
+    renderMine(d);
     renderWall(d);
     var place = d.address || d.location;
     $("map").hidden = !place;
     if (place) $("map").href = "https://maps.apple.com/?daddr=" + encodeURIComponent(place);
   }
+
+  function money(c) {
+    return (c / 100).toLocaleString(undefined, { style: "currency", currency: "USD", minimumFractionDigits: c % 100 ? 2 : 0 });
+  }
+  function safePay(u) {
+    try { var x = new URL(u); return x.protocol === "https:" && /(^|\.)(venmo\.com|cash\.app|paypal\.me)$/.test(x.hostname) ? x.href : ""; }
+    catch (e) { return ""; }
+  }
+  function renderMine(d) {
+    var m = d.mine || {};
+    var bring = m.bring || [], owes = m.owes || [], gets = m.gets || [], lines = m.lines || [];
+    var hasMoney = owes.length || gets.length || lines.length;
+    var canSpend = !!(d.spends_on && d.me);
+    $("mineCard").hidden = !(bring.length || hasMoney || canSpend);
+    $("bringBox").hidden = !bring.length;
+    var ul = $("bring"); ul.innerHTML = "";
+    bring.forEach(function (b) { var li = document.createElement("li"); li.textContent = b; ul.appendChild(li); });
+
+    $("moneyBox").hidden = !hasMoney;
+    var box = $("owes"); box.innerHTML = "";
+    owes.forEach(function (o) {
+      var row = document.createElement("div"); row.className = "owe";
+      var l = document.createElement("div"); l.className = "label"; l.textContent = "You owe " + o.to;
+      var a = document.createElement("div"); a.className = "amt"; a.textContent = money(o.cents);
+      row.appendChild(l); row.appendChild(a); box.appendChild(row);
+      var url = safePay(o.pay_url || "");
+      if (url) {
+        var b = document.createElement("a"); b.className = "btn"; b.href = url; b.target = "_blank"; b.rel = "noopener";
+        b.textContent = "Pay " + money(o.cents) + " with " + (o.pay_label || "the app");
+        box.appendChild(b);
+      }
+    });
+    gets.forEach(function (g) {
+      var row = document.createElement("div"); row.className = "owe";
+      var l = document.createElement("div"); l.className = "label"; l.textContent = g.from + " owes you";
+      var a = document.createElement("div"); a.className = "amt"; a.textContent = money(g.cents);
+      row.appendChild(l); row.appendChild(a); box.appendChild(row);
+    });
+    if (hasMoney && !owes.length && !gets.length) {
+      var sq = document.createElement("div"); sq.className = "done"; sq.textContent = "You're all square."; box.appendChild(sq);
+    }
+    var lb = $("lines"); lb.innerHTML = "";
+    if (lines.length) {
+      var h = document.createElement("div"); h.innerHTML = "<strong>Your share of each cost</strong>"; lb.appendChild(h);
+      lines.forEach(function (x) {
+        var r = document.createElement("div");
+        var a = document.createElement("span"); a.textContent = x.label + (x.paid ? " (you paid " + money(x.paid) + ")" : "");
+        var b = document.createElement("span"); b.textContent = money(x.cents);
+        r.appendChild(a); r.appendChild(b); lb.appendChild(r);
+      });
+    }
+
+    $("spendBox").hidden = !canSpend;
+    var ms = $("mySpends"); ms.innerHTML = "";
+    (d.my_spends || []).forEach(function (x) {
+      var r = document.createElement("div");
+      var a = document.createElement("span"); a.textContent = "You logged " + x.label;
+      var b = document.createElement("span"); b.textContent = money(x.cents);
+      r.appendChild(a); r.appendChild(b); ms.appendChild(r);
+    });
+  }
+  $("spendForm").onsubmit = function (e) {
+    e.preventDefault();
+    text("spendError", "");
+    var label = $("spendLabel").value.trim();
+    var amt = parseFloat(($("spendAmount").value || "").replace(/[^0-9.]/g, ""));
+    if (!label) { text("spendError", "Say what it was for."); return; }
+    if (!(amt > 0) || amt > 10000) { text("spendError", "Add the amount you paid."); return; }
+    $("spendSend").disabled = true;
+    call("gather_log_spend", { p_token: token, p_guest_key: guestKey, p_label: label, p_cents: Math.round(amt * 100), p_note: "" })
+      .then(function (d) { $("spendLabel").value = ""; $("spendAmount").value = ""; render(d); })
+      .catch(function (err) {
+        var m = String(err.message || "");
+        text("spendError", m.indexOf("slow") >= 0 ? "One moment, then try again." : m.indexOf("limit") >= 0 ? "You've logged as many as you can. Message the host instead." : "That didn't send. Check your connection and try again.");
+      })
+      .then(function () { $("spendSend").disabled = false; });
+  };
 
   function pick(v) {
     choice = v;
