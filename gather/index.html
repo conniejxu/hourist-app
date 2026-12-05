@@ -44,6 +44,20 @@
   .links .btn { margin-top:8px; font-size:14px; }
   footer { text-align:center; padding:8px 20px 40px; }
   footer a { color:var(--muted); font-size:13px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .chips .badge { margin-top:0; }
+  .badge.soft { background:rgba(255,255,255,.18); color:var(--on); }
+  .rsvpby { font-size:14px; margin-top:10px; opacity:.9; }
+  .msg { padding:12px 0; border-top:1px solid var(--line); }
+  .msg:first-of-type { border-top:0; }
+  .msg .who { font-weight:700; font-size:13px; color:var(--ink); }
+  .msg .who .host { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; background:var(--butter); color:#5A1A3C; font-size:11px; }
+  .msg .time { font-weight:400; color:var(--muted); margin-left:6px; }
+  .msg .body { font-size:15px; line-height:1.5; margin-top:3px; white-space:pre-line; overflow-wrap:anywhere; }
+  .msg .del { font:inherit; font-size:12px; color:var(--muted); background:none; border:0; padding:4px 0 0; cursor:pointer; text-decoration:underline; }
+  .compose { display:flex; gap:8px; margin-top:12px; align-items:flex-end; }
+  .compose textarea { flex:1; }
+  .compose .btn { width:auto; padding:0 18px; margin-top:0; min-height:48px; line-height:48px; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -54,7 +68,13 @@
     <h1 id="title">Loading the invite…</h1>
     <div class="when" id="when"></div>
     <div class="when" id="where"></div>
-    <div class="badge" id="pups" hidden>Pups welcome</div>
+    <div class="chips">
+      <div class="badge soft" id="dress" hidden></div>
+      <div class="badge soft" id="theme" hidden></div>
+      <div class="badge" id="kids" hidden>Kids welcome</div>
+      <div class="badge" id="pups" hidden>Pups welcome</div>
+    </div>
+    <div class="rsvpby" id="rsvpBy" hidden></div>
   </div>
 </header>
 
@@ -85,6 +105,13 @@
             <option value="0">Just me</option><option value="1">Plus one</option><option value="2">Plus two</option>
             <option value="3">Plus three</option><option value="4">Plus four</option>
           </select>
+          <div id="kidsField" hidden>
+            <label for="kidsCount">Bringing kids?</label>
+            <select id="kidsCount">
+              <option value="0">No kids</option><option value="1">1 kid</option><option value="2">2 kids</option>
+              <option value="3">3 kids</option><option value="4">4 kids</option><option value="5">5 kids</option>
+            </select>
+          </div>
           <label for="dietary">Dietary needs or allergies</label>
           <input id="dietary" maxlength="300" placeholder="Optional">
         </div>
@@ -103,6 +130,17 @@
       <div class="error" id="slotError" role="alert"></div>
     </div>
 
+    <div class="card" id="wallCard" hidden>
+      <h2>Guest <em>wall</em></h2>
+      <p class="muted">Running late, carpooling, a question for the group? Post it here. Everyone with the link can read it.</p>
+      <div id="wall"></div>
+      <form class="compose" id="wallForm" novalidate>
+        <textarea id="wallText" rows="1" maxlength="500" placeholder="Write a message" aria-label="Write a message"></textarea>
+        <button class="btn" type="submit" id="wallSend">Post</button>
+      </form>
+      <div class="error" id="wallError" role="alert"></div>
+    </div>
+
     <div class="card">
       <h2>Save the <em>date</em></h2>
       <div class="links">
@@ -113,7 +151,7 @@
   </div>
 </main>
 
-<footer><a href="https://thehourist.com">Planned with The Gatherist</a></footer>
+<footer><a href="https://app.thehourist.com/gatherist/">Planned with The Gatherist</a></footer>
 
 <script>
 (function () {
@@ -151,21 +189,32 @@
     document.title = (d.title || "You're invited") + " · The Gatherist";
     text("eyebrow", d.host_name ? d.host_name + " invites you" : "You're invited");
     text("title", d.title || "A gathering");
+    var tf = { hour: "numeric", minute: "2-digit" };
     if (d.starts_at) {
       var t = new Date(d.starts_at);
       text("when", t.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + " at " +
-        t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
+        t.toLocaleTimeString(undefined, tf) + (d.ends_at ? "\u2013" + new Date(d.ends_at).toLocaleTimeString(undefined, tf) : ""));
     }
     text("where", [d.location, d.address].filter(Boolean).join(" · "));
     $("pups").hidden = !d.pups_welcome;
+    $("kids").hidden = !d.kids_welcome;
+    $("kidsField").hidden = !d.kids_welcome;
+    $("dress").hidden = !d.dress_code; text("dress", d.dress_code ? "Dress code: " + d.dress_code : "");
+    $("theme").hidden = !d.theme; text("theme", d.theme ? "Theme: " + d.theme : "");
+    if (d.rsvp_by) {
+      var by = new Date(d.rsvp_by + "T12:00:00");
+      $("rsvpBy").hidden = false;
+      text("rsvpBy", "Please reply by " + by.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }));
+    }
     if (d.notes) { $("notesCard").hidden = false; text("notes", d.notes); }
     var names = d.going_names || [];
-    text("goingLine", d.going > 0 ? d.going + " going" + (names.length ? ": " + names.slice(0, 8).join(", ") + (names.length > 8 ? " and more" : "") : "") : "Be the first to reply.");
+    text("goingLine", d.going > 0 ? d.going + " going" + (d.kids_welcome && d.kids_going ? " plus " + d.kids_going + (d.kids_going == 1 ? " kid" : " kids") : "") + (names.length ? ": " + names.slice(0, 8).join(", ") + (names.length > 8 ? " and more" : "") : "") : "Be the first to reply.");
 
     if (d.me) {
       if (!$("name").value) $("name").value = d.me.name || "";
       if (!choice) pick(d.me.rsvp);
       $("plus").value = String(d.me.plus_ones || 0);
+      $("kidsCount").value = String(Math.min(d.me.kids || 0, 5));
       if (!$("dietary").value) $("dietary").value = d.me.dietary || "";
       if (!$("note").value) $("note").value = d.me.note || "";
       $("send").textContent = "Update my answer";
@@ -192,7 +241,7 @@
     });
 
     if (d.starts_at) {
-      var start = new Date(d.starts_at), end = new Date(start.getTime() + 3 * 3600 * 1000);
+      var start = new Date(d.starts_at), end = d.ends_at ? new Date(d.ends_at) : new Date(start.getTime() + 3 * 3600 * 1000);
       function f(x) { return x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
       function esc(s) { return String(s || "").replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n"); }
       var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//The Gatherist//EN", "BEGIN:VEVENT",
@@ -201,6 +250,7 @@
         "DESCRIPTION:" + esc(location.href), "END:VEVENT", "END:VCALENDAR"].join("\r\n");
       $("ics").href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
     }
+    renderWall(d);
     var place = d.address || d.location;
     $("map").hidden = !place;
     if (place) $("map").href = "https://maps.apple.com/?daddr=" + encodeURIComponent(place);
@@ -222,7 +272,8 @@
     if (!choice) { text("rsvpError", "Pick Going, Maybe or Can't."); return; }
     $("send").disabled = true;
     call("gather_rsvp", { p_token: token, p_guest_key: guestKey, p_name: name, p_rsvp: choice,
-      p_plus_ones: choice === "cant" ? 0 : parseInt($("plus").value, 10), p_dietary: $("dietary").value, p_note: $("note").value })
+      p_plus_ones: choice === "cant" ? 0 : parseInt($("plus").value, 10), p_dietary: $("dietary").value, p_note: $("note").value,
+      p_kids: choice === "cant" || !data || !data.kids_welcome ? 0 : parseInt($("kidsCount").value, 10) })
       .then(function (d) {
         render(d);
         $("sent").hidden = false;
@@ -230,6 +281,57 @@
       })
       .catch(function (err) { text("rsvpError", err.message === "guest list is full" ? "The guest list is full." : "That didn't send. Check your connection and try again."); })
       .then(function () { $("send").disabled = false; });
+  };
+
+  function ago(iso) {
+    var s = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.floor(s / 60) + " min ago";
+    if (s < 86400) return Math.floor(s / 3600) + " hr ago";
+    return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+
+  function renderWall(d) {
+    $("wallCard").hidden = !d.wall_on;
+    var box = $("wall"); box.innerHTML = "";
+    var msgs = d.messages || [];
+    if (!msgs.length) {
+      var p = document.createElement("p"); p.className = "muted"; p.style.margin = "0";
+      p.textContent = "No messages yet. Say hi!"; box.appendChild(p);
+    }
+    msgs.forEach(function (m) {
+      var row = document.createElement("div"); row.className = "msg";
+      var who = document.createElement("div"); who.className = "who"; who.textContent = m.name || "Guest";
+      if (m.is_host) { var h = document.createElement("span"); h.className = "host"; h.textContent = "Host"; who.appendChild(h); }
+      var t = document.createElement("span"); t.className = "time"; t.textContent = ago(m.created_at); who.appendChild(t);
+      var body = document.createElement("div"); body.className = "body"; body.textContent = m.body;
+      row.appendChild(who); row.appendChild(body);
+      if (m.mine) {
+        var del = document.createElement("button"); del.type = "button"; del.className = "del"; del.textContent = "Delete";
+        del.onclick = function () {
+          call("gather_unpost", { p_token: token, p_guest_key: guestKey, p_message: m.id }).then(render)
+            .catch(function () { text("wallError", "That didn't delete. Try again."); });
+        };
+        row.appendChild(del);
+      }
+      box.appendChild(row);
+    });
+  }
+
+  $("wallForm").onsubmit = function (e) {
+    e.preventDefault();
+    var name = $("name").value.trim(), body = $("wallText").value.trim();
+    text("wallError", "");
+    if (!name) { text("wallError", "Add your name in the reply above first."); $("name").focus(); return; }
+    if (!body) return;
+    $("wallSend").disabled = true;
+    call("gather_post", { p_token: token, p_guest_key: guestKey, p_name: name, p_body: body })
+      .then(function (d) { $("wallText").value = ""; render(d); })
+      .catch(function (err) {
+        var m = err.message;
+        text("wallError", m === "slow down" ? "One moment before posting again." : m === "wall is full" ? "The wall is full." : "That didn't post. Check your connection and try again.");
+      })
+      .then(function () { $("wallSend").disabled = false; });
   };
 
   function claim(id, on) {
