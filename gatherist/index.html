@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Gatherist · Host the gathering, not the group chat</title>
-<meta name="description" content="The planner for the friend who always ends up hosting. Join the waitlist.">
+<meta name="description" content="The planner for the friend who always ends up hosting. Free on the iPhone App Store.">
 <meta property="og:title" content="The Gatherist">
-<meta property="og:description" content="Host the gathering, not the group chat. Join the waitlist.">
+<meta property="og:description" content="Host the gathering, not the group chat. Free on the App Store.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -62,6 +62,13 @@
   .cta a { display:inline-flex; align-items:center; min-height:52px; padding:0 32px; border-radius:999px; background:var(--butter); color:var(--mulberry); font-weight:700; text-decoration:none; }
   footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; padding-top:28px; padding-bottom:40px; font-size:14px; color:var(--muted); }
   footer a { color:var(--muted); }
+  .getapp { display:inline-flex; align-items:center; min-height:52px; padding:0 28px; border-radius:999px; background:var(--mulberry); color:var(--cream); font-weight:700; text-decoration:none; }
+  .getapp:hover { background:var(--deep); color:var(--cream); }
+  .faq { padding-top:72px; }
+  .faq h2 { font-size:clamp(30px, 4vw, 42px); }
+  .faq dl { margin:28px 0 0; display:grid; gap:20px; max-width:760px; }
+  .faq dt { font-family:Newsreader, Georgia, serif; font-size:21px; color:var(--mulberry); }
+  .faq dd { margin:6px 0 0; font-size:16px; line-height:1.6; color:var(--body); }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -72,31 +79,20 @@
       <svg width="40" height="40" viewBox="0 0 180 180" aria-hidden="true" style="border-radius:22%"><rect width="180" height="180" fill="#5A1A3C"/><g fill="#FBF7EC"><circle cx="90" cy="40" r="8"/><circle cx="65" cy="46.7" r="8"/><circle cx="46.7" cy="65" r="8"/><circle cx="40" cy="90" r="8"/><circle cx="46.7" cy="115" r="8"/><circle cx="65" cy="133.3" r="8"/><circle cx="90" cy="140" r="8"/><circle cx="115" cy="133.3" r="8"/><circle cx="133.3" cy="115" r="8"/><circle cx="140" cy="90" r="8"/><circle cx="114" cy="90" r="8"/><circle cx="88" cy="90" r="8"/></g><circle cx="115" cy="46.7" r="9" fill="#F5E3A1"/></svg>
       <span>The <em>Gatherist</em></span>
     </a>
-    <a class="pill" href="#join">Join the waitlist</a>
+    <a class="pill" href="https://apps.apple.com/us/app/the-gatherist-party-planner/id6843156288">Get the app</a>
   </div>
 </header>
 
 <main id="top">
   <section class="wrap hero">
     <div class="hero-copy">
-      <span class="tag">Coming soon from The Developist</span>
+      <span class="tag">Now on the App Store</span>
       <h1>Host the gathering, <em>not the group chat.</em></h1>
       <p class="lead">The planner for the friend who always ends up hosting. Your timeline, guest list, who's bringing what and who owes what, all in one place. Guests just tap a link.</p>
-      <form id="join" novalidate>
-        <div id="formFields">
-          <label for="email">Your email</label>
-          <div class="row" style="margin-top:8px">
-            <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-            <button class="go" id="go" type="submit">Join the waitlist</button>
-          </div>
-          <p class="error" id="error" role="alert" style="margin-top:8px"></p>
-          <p class="fine" style="margin-top:8px">We'll email you when early access opens, plus the occasional hosting idea. Unsubscribe anytime.</p>
-        </div>
-        <div class="done" id="done" hidden role="status">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5A1A3C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-          <p style="margin:0"><strong>You're on the list.</strong> Save the date; we'll be in touch.</p>
-        </div>
-      </form>
+      <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+        <a class="getapp" href="https://apps.apple.com/us/app/the-gatherist-party-planner/id6843156288">Download on the App Store</a>
+        <p class="fine">Free for iPhone. No account to make: open it and start planning.</p>
+      </div>
     </div>
     <div class="phone" aria-hidden="true">
       <div class="frame"><div class="screen">
@@ -126,18 +122,30 @@
     <h2>Everything behind the party, <em>on one screen.</em></h2>
     <p class="lead" style="margin-top:12px">Invite apps answer "who's coming?" The Gatherist handles the rest of the hosting.</p>
     <div class="grid">
-      <div class="card"><p class="k">Plan</p><h3>A countdown, <em>not a to-do pile</em></h3><p>Tasks counted back from the date, co-hosts you can hand things to, and reminders before anything slips.</p></div>
+      <div class="card"><p class="k">Plan</p><h3>A countdown, <em>not a to-do pile</em></h3><p>Tasks counted back from the date, handed to whoever is helping, and reminders before anything slips.</p></div>
       <div class="card"><p class="k">Guests</p><h3>One link, <em>no downloads</em></h3><p>Guests RSVP, add dietary notes and claim what they're bringing, right from the link you share.</p></div>
       <div class="card"><p class="k">Money</p><h3>No more <em>Venmo math</em></h3><p>Set a budget, track what's spent and split it per person, with Venmo, Cash App and PayPal links ready to send.</p></div>
       <div class="card"><p class="k">Day-of</p><h3>The run of show, <em>in your pocket</em></h3><p>Timeline, directions, parking notes and the playlist link, all where you'll look for them.</p></div>
     </div>
   </section>
 
+  <section class="wrap faq" id="help">
+    <h2>Help <em>and questions</em></h2>
+    <dl>
+      <div><dt>Do I need an account?</dt><dd>No. Open the app and start planning. Your gatherings stay on your iPhone and back up to your own iCloud, so they follow you to a new phone and show up in The Hourist on the same Apple ID. Nobody else can see them.</dd></div>
+      <div><dt>Do my guests need the app?</dt><dd>No. Share the guest link and they reply, add plus-ones and dietary needs, and claim what they're bringing from a simple web page.</dd></div>
+      <div><dt>What's free and what's paid?</dt><dd>Planning is free, and your first gathering comes with an Event Pass. An Event Pass ($6.99) unlocks the guest link and wall, invite card, reminders and custom covers for one gathering. Gatherist Plus ($29.99 a year) unlocks every gathering, plus shortcuts, shopping staples and your own templates.</dd></div>
+      <div><dt>I bought something on another phone. How do I get it back?</dt><dd>Open any locked extra in the app and tap Restore purchases, signed in with the same Apple ID.</dd></div>
+      <div><dt>How do I cancel Gatherist Plus?</dt><dd>In the iPhone Settings app, tap your name, then Subscriptions, then Gatherist Plus.</dd></div>
+      <div><dt>Something isn't working</dt><dd>Email <a href="mailto:info@thehourist.com">info@thehourist.com</a> and we'll help.</dd></div>
+    </dl>
+  </section>
+
   <section class="cta">
     <div class="wrap">
       <h2>Save a seat <em>at the table.</em></h2>
-      <p>Join the waitlist to be first to plan your next gathering with The Gatherist.</p>
-      <a href="#join">Join the waitlist</a>
+      <p>Plan your next gathering with The Gatherist. Free on the App Store.</p>
+      <a href="https://apps.apple.com/us/app/the-gatherist-party-planner/id6843156288">Download on the App Store</a>
     </div>
   </section>
 </main>
@@ -147,34 +155,5 @@
   <a href="mailto:info@thehourist.com">info@thehourist.com</a>
 </div></footer>
 
-<script>
-(function () {
-  var form = document.getElementById("join"), email = document.getElementById("email"),
-      err = document.getElementById("error"), go = document.getElementById("go");
-  email.addEventListener("input", function () { err.textContent = ""; });
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var v = email.value.trim();
-    if (!v) { err.textContent = "Enter your email first."; email.focus(); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { err.textContent = "That email doesn't look right. Try again."; email.focus(); return; }
-    go.disabled = true; go.textContent = "Joining…";
-    fetch("https://a.klaviyo.com/client/subscriptions?company_id=S8tm6v", {
-      method: "POST",
-      headers: { "Content-Type": "application/vnd.api+json", "revision": "2024-10-15" },
-      body: JSON.stringify({ data: { type: "subscription", attributes: {
-        custom_source: "The Gatherist waitlist",
-        profile: { data: { type: "profile", attributes: { email: v } } } },
-        relationships: { list: { data: { type: "list", id: "T6ApCs" } } } } })
-    }).then(function (r) {
-      if (!r.ok) throw new Error(String(r.status));
-      document.getElementById("formFields").hidden = true;
-      document.getElementById("done").hidden = false;
-    }).catch(function () {
-      err.textContent = "That didn't go through. Check your connection and try again.";
-      go.disabled = false; go.textContent = "Join the waitlist";
-    });
-  });
-})();
-</script>
 </body>
 </html>
