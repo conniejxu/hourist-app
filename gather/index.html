@@ -76,13 +76,38 @@
   .love[aria-pressed="true"] { background:var(--butter); border-color:var(--butter); color:#5A1A3C; }
   .loves { font-size:13px; color:var(--muted); white-space:nowrap; }
   [hidden] { display:none !important; }
+  .hero { position:relative; overflow:hidden; }
+  .hero .wrap { position:relative; }
+  .stickers { font-size:18px; letter-spacing:10px; margin:8px 0 -4px; }
+  .stickers:empty { display:none; }
+  .lookNote { font-family:Newsreader, Georgia, serif; font-style:italic; font-size:19px; line-height:1.45; margin:0 0 12px; opacity:.95; }
+  .copyrow { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; font-size:14px; }
+  .look-elegant { text-align:center; }
+  .look-elegant .wrap { border:2px solid #CDA866; outline:1px solid rgba(205,168,102,.6); outline-offset:-10px; padding:28px 18px; }
+  .look-elegant .eyebrow { color:#E7CF9B; letter-spacing:.3em; }
+  .look-confetti { background-image:radial-gradient(circle, rgba(245,227,161,.55) 0 4px, transparent 5px), radial-gradient(circle, rgba(255,255,255,.35) 0 3px, transparent 4px), radial-gradient(circle, rgba(244,159,178,.5) 0 3px, transparent 4px); background-size:90px 80px, 70px 110px, 120px 95px; background-position:10px 20px, 40px 5px, 70px 50px; }
+  .look-garden::before, .look-garden::after { content:"\1F33F"; position:absolute; font-size:64px; opacity:.35; }
+  .look-garden::before { left:-6px; top:-4px; transform:rotate(-20deg); }
+  .look-garden::after { right:-6px; bottom:-8px; transform:rotate(160deg); }
+  .look-cute { padding:28px 16px; }
+  .look-cute .wrap { background:#fff; color:var(--ink); border-radius:28px; padding:26px 20px; border:3px dashed var(--cover); text-align:center; }
+  .look-cute h1, .look-cute .eyebrow { color:var(--cover); }
+  .look-cute .badge.soft { background:var(--tint); color:var(--ink); }
+  .look-retro { text-align:center; background-image:repeating-conic-gradient(from 0deg at 50% 110%, rgba(255,255,255,.09) 0 6deg, transparent 6deg 14deg); }
+  .look-retro h1 { font-family:"DM Sans", sans-serif; font-style:normal; font-weight:700; letter-spacing:-.02em; }
+  .look-minimal { background:var(--page); color:var(--cover); border-top:8px solid var(--cover); }
+  .look-minimal .badge.soft { background:var(--tint); color:var(--ink); }
+  .font-rounded h1, .font-rounded h2, .font-rounded .lookNote { font-family:ui-rounded, "SF Pro Rounded", "DM Sans", sans-serif; font-style:normal; font-weight:700; }
+  .font-modern h1, .font-modern h2, .font-modern .lookNote { font-family:"DM Sans", -apple-system, sans-serif; font-style:normal; font-weight:700; letter-spacing:-.01em; }
 </style>
 </head>
 <body>
 <header class="hero">
   <div class="wrap">
     <div class="eyebrow" id="eyebrow">You're invited</div>
+    <div class="stickers" id="stickers" aria-hidden="true"></div>
     <h1 id="title">Loading the invite…</h1>
+    <p class="lookNote" id="lookNote" hidden></p>
     <div class="when" id="when"></div>
     <div class="when" id="where"></div>
     <div class="chips">
@@ -228,7 +253,18 @@
       if (0.299 * r + 0.587 * g + 0.114 * b > 160) document.documentElement.style.setProperty("--on", "#32142A");
     }
     document.title = (d.title || "You're invited") + " · The Gatherist";
-    text("eyebrow", d.host_name ? d.host_name + " invites you" : "You're invited");
+    var look = (d.look && typeof d.look === "object") ? d.look : {};
+    var styles = ["classic", "elegant", "confetti", "garden", "cute", "retro", "minimal"];
+    var hero = document.querySelector(".hero");
+    styles.forEach(function (st) { hero.classList.remove("look-" + st); });
+    if (styles.indexOf(look.style) > 0) hero.classList.add("look-" + look.style);
+    document.body.classList.toggle("font-rounded", look.font === "rounded");
+    document.body.classList.toggle("font-modern", look.font === "modern");
+    var head = (look.headline || "").trim() || "You're invited";
+    var emo = typeof look.motif_emoji === "string" ? look.motif_emoji.slice(0, 4) : "";
+    text("eyebrow", d.host_name ? d.host_name + " \u00b7 " + head : head);
+    $("lookNote").hidden = !look.note; text("lookNote", look.note ? String(look.note).slice(0, 140) : "");
+    $("stickers").textContent = emo ? (emo + " ").repeat(3).trim() : "";
     text("title", d.title || "A gathering");
     var tf = { hour: "numeric", minute: "2-digit" };
     if (d.starts_at) {
@@ -350,12 +386,25 @@
       var l = document.createElement("div"); l.className = "label"; l.textContent = "You owe " + o.to;
       var a = document.createElement("div"); a.className = "amt"; a.textContent = money(o.cents);
       row.appendChild(l); row.appendChild(a); box.appendChild(row);
-      var url = safePay(o.pay_url || "");
-      if (url) {
-        var b = document.createElement("a"); b.className = "btn"; b.href = url; b.target = "_blank"; b.rel = "noopener";
-        b.textContent = "Pay " + money(o.cents) + " with " + (o.pay_label || "the app");
-        box.appendChild(b);
-      }
+      var opts = Array.isArray(o.pay_options) && o.pay_options.length ? o.pay_options : [{ label: o.pay_label, url: o.pay_url }];
+      var first = true;
+      opts.forEach(function (p) {
+        var url = safePay(p.url || "");
+        if (!url) return;
+        var b = document.createElement("a"); b.className = first ? "btn" : "btn line"; b.href = url; b.target = "_blank"; b.rel = "noopener";
+        b.textContent = "Pay " + money(o.cents) + " with " + (p.label || "the app");
+        box.appendChild(b); first = false;
+      });
+      (Array.isArray(o.pay_texts) ? o.pay_texts : []).forEach(function (t) {
+        var row = document.createElement("div"); row.className = "copyrow";
+        var l = document.createElement("span"); l.textContent = String(t).slice(0, 120);
+        var c = document.createElement("button"); c.type = "button"; c.className = "claim"; c.textContent = "Copy";
+        c.onclick = function () {
+          var v = String(t).replace(/^[^:]*:\s*/, "");
+          if (navigator.clipboard) navigator.clipboard.writeText(v).then(function () { c.textContent = "Copied"; });
+        };
+        row.appendChild(l); row.appendChild(c); box.appendChild(row);
+      });
     });
     gets.forEach(function (g) {
       var row = document.createElement("div"); row.className = "owe";
