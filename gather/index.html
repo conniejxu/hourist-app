@@ -67,6 +67,14 @@
   .lines div { display:flex; justify-content:space-between; padding:4px 0; color:var(--muted); }
   .bring { margin:0 0 12px; padding-left:20px; font-size:15px; line-height:1.7; }
   .two { display:grid; grid-template-columns:1fr 120px; gap:8px; }
+  .row .what { flex:1; min-width:0; }
+  .row .what .label { display:block; }
+  .row .sub { font-size:13px; color:var(--muted); margin-top:2px; }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .tag { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--tint); color:var(--ink); }
+  .love { font:inherit; font-size:13px; font-weight:700; min-height:40px; padding:0 12px; border-radius:999px; border:1.5px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; white-space:nowrap; }
+  .love[aria-pressed="true"] { background:var(--butter); border-color:var(--butter); color:#5A1A3C; }
+  .loves { font-size:13px; color:var(--muted); white-space:nowrap; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -133,8 +141,8 @@
     </div>
 
     <div class="card" id="slotsCard" hidden>
-      <h2>Who's bringing <em>what</em></h2>
-      <p class="muted">Tap one to bring it. Add your name above first.</p>
+      <h2 id="slotsTitle">Who's bringing <em>what</em></h2>
+      <p class="muted" id="slotsHint">Tap one to bring it. Add your name above first.</p>
       <div id="slots"></div>
       <div class="error" id="slotError" role="alert"></div>
     </div>
@@ -254,14 +262,42 @@
     }
 
     var slots = d.slots || [];
+    var after = !!(d.loves_on && d.started);
     $("slotsCard").hidden = slots.length === 0;
+    $("slotsTitle").innerHTML = after ? "What was <em>good?</em>" : "Who's bringing <em>what</em>";
+    text("slotsHint", after ? (d.me ? "Tap Loved it on the dishes you'd go back for. The host sees the favorites." : "Reply above to vote for the dishes you loved.") : "Tap one to bring it. Add your name above first.");
     var box = $("slots"); box.innerHTML = "";
     slots.forEach(function (s) {
       var row = document.createElement("div"); row.className = "row";
-      var l = document.createElement("div"); l.className = "label"; l.textContent = s.label;
+      var what = document.createElement("div"); what.className = "what";
+      var l = document.createElement("span"); l.className = "label"; l.textContent = s.label;
+      what.appendChild(l);
+      var by = s.mine ? "You" : (s.claimed_by || "");
+      var sub = [after && by ? "from " + by : "", s.note || ""].filter(Boolean).join(" \u00b7 ");
+      if (sub) { var n = document.createElement("div"); n.className = "sub"; n.textContent = sub; what.appendChild(n); }
+      if (s.tags && s.tags.length) {
+        var tg = document.createElement("div"); tg.className = "tags";
+        s.tags.forEach(function (t) { var c = document.createElement("span"); c.className = "tag"; c.textContent = t; tg.appendChild(c); });
+        what.appendChild(tg);
+      }
+      row.appendChild(what);
+      if (after) {
+        if (d.me) {
+          var lv = document.createElement("button"); lv.type = "button"; lv.className = "love";
+          lv.setAttribute("aria-pressed", String(!!s.loved));
+          lv.textContent = (s.loved ? "\u2665 Loved it" : "\u2661 Loved it") + (s.loves ? " \u00b7 " + s.loves : "");
+          lv.setAttribute("aria-label", (s.loved ? "Remove your love for " : "Loved ") + s.label);
+          lv.onclick = function () { love(s.id, !s.loved); };
+          row.appendChild(lv);
+        } else if (s.loves) {
+          var c2 = document.createElement("div"); c2.className = "loves"; c2.textContent = "\u2665 " + s.loves; row.appendChild(c2);
+        }
+        box.appendChild(row);
+        return;
+      }
       var who = document.createElement("div"); who.className = "who";
-      who.textContent = s.mine ? "You" : (s.claimed_by ? s.claimed_by : "");
-      row.appendChild(l); row.appendChild(who);
+      who.textContent = by;
+      row.appendChild(who);
       if (!s.claimed_by || s.mine) {
         var b = document.createElement("button"); b.type = "button";
         b.className = "claim" + (s.mine ? " mine" : "");
@@ -444,6 +480,15 @@
       })
       .then(function () { $("wallSend").disabled = false; });
   };
+
+  function love(id, on) {
+    text("slotError", "");
+    call("gather_love", { p_token: token, p_guest_key: guestKey, p_slot: id, p_on: on })
+      .then(render).catch(function (err) {
+        var m = String(err.message || "");
+        text("slotError", m === "reply first" ? "Reply above first, then vote." : m === "not yet" ? "Voting opens when the party starts." : "That didn't save. Try again.");
+      });
+  }
 
   function claim(id, on) {
     var name = $("name").value.trim();
