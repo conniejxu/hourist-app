@@ -65,6 +65,7 @@
   .owe .pay { width:auto; padding:0 18px; margin-top:0; min-height:44px; line-height:44px; font-size:14px; }
   .lines { margin-top:10px; font-size:14px; }
   .lines div { display:flex; justify-content:space-between; padding:4px 0; color:var(--muted); }
+  .role { margin:0 0 12px; font-size:16px; font-weight:600; }
   .bring { margin:0 0 12px; padding-left:20px; font-size:15px; line-height:1.7; }
   .two { display:grid; grid-template-columns:1fr 120px; gap:8px; }
   .row .what { flex:1; min-width:0; }
@@ -176,6 +177,11 @@
 
     <div class="card" id="mineCard" hidden>
       <h2>Your <em>part</em></h2>
+      <p class="role" id="myRole" hidden></p>
+      <div id="jobsBox" hidden>
+        <p class="muted">Your jobs</p>
+        <ul class="bring" id="jobs"></ul>
+      </div>
       <div id="bringBox" hidden>
         <p class="muted">You're picking up</p>
         <ul class="bring" id="bring"></ul>
@@ -384,10 +390,26 @@
   }
   function renderMine(d) {
     var m = d.mine || {};
+    var jobs = Array.isArray(m.jobs) ? m.jobs : [];
     var bring = m.bring || [], owes = m.owes || [], gets = m.gets || [], lines = m.lines || [];
     var hasMoney = owes.length || gets.length || lines.length;
     var canSpend = !!(d.spends_on && d.me);
-    $("mineCard").hidden = !(bring.length || hasMoney || canSpend);
+    var role = typeof m.role === "string" ? m.role.slice(0, 40) : "";
+    $("myRole").hidden = !role;
+    text("myRole", role ? (String(m.role_emoji || "").slice(0, 4) + " " + (/^guest of honor$/i.test(role) ? "You're the guest of honor" : "Your role: " + role)).trim() : "");
+    $("mineCard").hidden = !(role || jobs.length || bring.length || hasMoney || canSpend);
+    $("jobsBox").hidden = !jobs.length;
+    var jl = $("jobs"); jl.innerHTML = "";
+    jobs.forEach(function (j) {
+      var li = document.createElement("li");
+      var label = String((j && j.title) || "");
+      if (j && /^\d{4}-\d{2}-\d{2}$/.test(j.due || "")) {
+        var p = j.due.split("-");
+        label += " (by " + new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ")";
+      }
+      li.textContent = label;
+      jl.appendChild(li);
+    });
     $("bringBox").hidden = !bring.length;
     var ul = $("bring"); ul.innerHTML = "";
     bring.forEach(function (b) { var li = document.createElement("li"); li.textContent = b; ul.appendChild(li); });
