@@ -154,6 +154,27 @@ function rowBlock(b, p) {
     <div class="t"><span class="ttl">${esc(b.title)}</span>${b.allDay ? '' : `<small>until ${esc(b.end)}</small>`}${p.done.has(b.id) ? waitTag(p.done.get(b.id)) : ''}</div>
     ${done ? '' : `<button class="link" data-act="done" data-kind="block" data-id="${esc(b.id)}" data-title="${esc(b.title)}">Done</button>`}</li>`;
 }
+/* Blend my Edits (Dec 23): when the app's switch is on, the snapshot carries editAreas
+   (full Edit name -> area) and editsBlended. Blocks in those areas show as one list, tagged by Edit,
+   all-day first, then by start time. To-dos carry no area, so only blocks blend. */
+const editShort = (n) => String(n).replace(/^The /, '').replace(/ Edit$/, '');
+const startMinutes = (s) => { const m = /^(\d{1,2}):(\d{2})\s*([AP]M)$/i.exec(String(s || '').trim()); if (!m) return 24 * 60; let h = Number(m[1]) % 12; if (/p/i.test(m[3])) h += 12; return h * 60 + Number(m[2]); };
+function blendedEdits(snap, blocks) {
+  const areas = snap.editAreas || {};
+  if (!snap.editsBlended || !Object.keys(areas).length) return null;
+  const byArea = {};
+  for (const [name, area] of Object.entries(areas)) (byArea[area] ||= []).push(editShort(name));
+  return blocks.filter((b) => byArea[b.area])
+    .map((b) => ({ b, tags: byArea[b.area] }))
+    .sort((x, y) => (y.b.allDay ? 1 : 0) - (x.b.allDay ? 1 : 0) || startMinutes(x.b.start) - startMinutes(y.b.start));
+}
+function vBlended(rows, day, today) {
+  if (!rows) return '';
+  const items = rows.map(({ b, tags }) => `<li class="${b.done ? 'done' : ''}"><span class="time">${b.allDay ? 'All day' : esc(b.start)}</span>
+    <div class="t"><span class="ttl">${esc(b.title)}</span><small>${tags.map(esc).join(', ')}</small></div></li>`).join('');
+  return `<section class="card sec"><h2>Your Edits <em>${day === today ? 'today' : esc(dayName(day, 'long'))}</em></h2>
+    <ul class="list">${items || `<li class="empty">${kept('Nothing from your Edits on this day. Add a block in the app and pick its area.')}</li>`}</ul></section>`;
+}
 function vPlanner() {
   const st = S.state, snap = st.snapshot || {}, days = dayList(), day = S.day, d = snap.days?.[day] || {}, p = pendingFor(day);
   const today = snap.today || todayISO();
@@ -187,9 +208,10 @@ function vPlanner() {
           <div class="addmore"><label>Starts<input id="bkS" type="time" required></label><label>For<select id="bkM">${[15, 30, 45, 60, 90, 120, 180].map((m) => `<option value="${m}" ${m === 60 ? 'selected' : ''}>${m < 60 ? m + ' min' : m / 60 + (m === 60 ? ' hour' : ' hours')}</option>`).join('')}</select></label>
           <label style="align-self:end"><button class="btn sm" type="submit" style="width:100%">Add block</button></label></div></form>
       </section>
+      ${vBlended(blendedEdits(snap, blocks), day, today)}
       ${life ? `<section class="card sec"><h2>The <em>day</em></h2><div class="mood">${life}</div></section>` : ''}
       <section class="card sec"><h2>This week's <em>habits</em></h2>${habits.length ? `<ul class="list">${habits.map((h) => { const pct = Math.min(100, Math.round(100 * (h.doneThisWeek || 0) / Math.max(1, h.weeklyTarget || 1))); return `<li><div class="t">${esc(h.name)}<small>${h.doneThisWeek || 0} of ${h.weeklyTarget || 0} this week</small><div class="bar"><i style="width:${pct}%"></i></div></div></li>`; }).join('')}</ul><p class="small muted" style="margin-top:8px">${kept('Log habits in the app.')}</p>` : `<p class="empty">${kept('No habits yet. Add them in the app.')}</p>`}</section>
-      <section class="card sec stack"><h2>In the <em>app</em></h2><p class="small muted">${kept('Notebooks, journal, ink, reminders, widgets, Edits, money, and the full year live in The Hourist app. Changes made here reach it the next time it opens.')}</p>
+      <section class="card sec stack"><h2>In the <em>app</em></h2><p class="small muted">${kept('Notebooks, journal, ink, reminders, widgets, Edit pages, money, and the full year live in The Hourist app. Changes made here reach it the next time it opens.')}</p>
         <div class="app"><img src="qr-app-store.png" alt="QR code for The Hourist on the App Store"><a class="btn sm" href="${APP_STORE}" target="_blank" rel="noopener">Open in the App Store</a></div></section>
     </div>
   </div>
