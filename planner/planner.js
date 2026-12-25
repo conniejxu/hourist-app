@@ -14,7 +14,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'hourist.web.session' },
 });
 
-const S = { session: null, state: null, day: null, mode: 'loading', signStep: 'password', email: '', busy: false, err: '' };
+const S = { session: null, state: null, day: null, view: 'planner', mode: 'loading', signStep: 'password', email: '', busy: false, err: '' };
 const $ = (s, el = document) => el.querySelector(s);
 const root = $('#root');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -51,8 +51,11 @@ async function rpc(name, args) {
   return data;
 }
 async function load() {
+  // Ourist (shared plans) loads beside the planner; it works even with The Hourist on the web off.
+  const o = typeof ouristLoad === 'function' ? ouristLoad() : null;
   try { S.state = await rpc('hourist_web_state'); S.err = ''; }
   catch (e) { S.err = e.message; }
+  await o;
   const snap = S.state?.snapshot;
   const days = dayList();
   if (!S.day || !days.includes(S.day)) S.day = days.includes(todayISO()) ? todayISO() : days[0];
@@ -208,6 +211,7 @@ function vPlanner() {
           <div class="addmore"><label>Starts<input id="bkS" type="time" required></label><label>For<select id="bkM">${[15, 30, 45, 60, 90, 120, 180].map((m) => `<option value="${m}" ${m === 60 ? 'selected' : ''}>${m < 60 ? m + ' min' : m / 60 + (m === 60 ? ' hour' : ' hours')}</option>`).join('')}</select></label>
           <label style="align-self:end"><button class="btn sm" type="submit" style="width:100%">Add block</button></label></div></form>
       </section>
+      ${typeof ouristDayCard === 'function' ? ouristDayCard(day) : ''}
       ${vBlended(blendedEdits(snap, blocks), day, today)}
       ${life ? `<section class="card sec"><h2>The <em>day</em></h2><div class="mood">${life}</div></section>` : ''}
       <section class="card sec"><h2>This week's <em>habits</em></h2>${habits.length ? `<ul class="list">${habits.map((h) => { const pct = Math.min(100, Math.round(100 * (h.doneThisWeek || 0) / Math.max(1, h.weeklyTarget || 1))); return `<li><div class="t">${esc(h.name)}<small>${h.doneThisWeek || 0} of ${h.weeklyTarget || 0} this week</small><div class="bar"><i style="width:${pct}%"></i></div></div></li>`; }).join('')}</ul><p class="small muted" style="margin-top:8px">${kept('Log habits in the app.')}</p>` : `<p class="empty">${kept('No habits yet. Add them in the app.')}</p>`}</section>
@@ -224,13 +228,19 @@ function vWho() {
   return `<span>${esc(S.session.user.email || '')}</span><button class="link" data-act="pw">Password</button><button class="link" data-act="out">Sign out</button>`;
 }
 
+/* Planner or Ourist: two views, so a two-part switch. */
+function vTabs() {
+  if (typeof vOurist !== 'function') return '';
+  return `<div class="tabs"><div class="seg" role="group" aria-label="View"><button type="button" data-act="view" data-view="planner" aria-pressed="${S.view === 'planner'}">Planner</button><button type="button" data-act="view" data-view="ourist" aria-pressed="${S.view === 'ourist'}">Ourist</button></div></div>`;
+}
 function render() {
   $('#who').innerHTML = vWho();
   if (!S.session) { root.innerHTML = vSignIn(); $('#signForm').addEventListener('submit', onSign); return; }
+  if (S.view === 'ourist' && typeof vOurist === 'function') { root.innerHTML = vTabs() + vOurist(); ouristForms(); return; }
   if (!S.state) { root.innerHTML = S.err ? `<section class="sign card"><p class="err">${esc(S.err)}</p><p style="margin-top:12px"><button class="btn sm" data-act="reload">Try again</button></p></section>` : '<p class="muted">Loading…</p>'; return; }
-  if (!S.state.on) { root.innerHTML = vTurnOn(); return; }
-  if (!S.state.snapshot) { root.innerHTML = vWaitingForApp(); return; }
-  root.innerHTML = vPlanner();
+  if (!S.state.on) { root.innerHTML = vTabs() + vTurnOn(); return; }
+  if (!S.state.snapshot) { root.innerHTML = vTabs() + vWaitingForApp(); return; }
+  root.innerHTML = vTabs() + vPlanner();
   $('.day[aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   $('#addTodo')?.addEventListener('submit', (e) => {
     e.preventDefault(); const title = $('#tdT').value.trim(); if (!title) return;
@@ -245,6 +255,8 @@ function render() {
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const a = t.dataset.act;
+  if (a.startsWith('o-') && typeof ouristAct === 'function') return ouristAct(t);
+  if (a === 'view') { S.view = t.dataset.view; return render(); }
   if (a === 'useCode') { S.signStep = 'code'; S.email = $('#em')?.value.trim() || S.email; S.err = ''; return render(); }
   if (a === 'usePw') { S.signStep = 'password'; S.err = ''; return render(); }
   if (a === 'day') { S.day = t.dataset.day; return render(); }
