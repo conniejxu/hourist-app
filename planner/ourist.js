@@ -18,7 +18,7 @@ const LEVELS = {
 const OURIST_TIP = 'Ourist is the shared side of The Hourist: your people, shared calendars, and time requests. Connect with a partner or family who also use The Hourist, and choose what each person sees.';
 const CONNECT = 'https://app.thehourist.com/connect';
 
-const O = { overview: null, items: [], plan: null, made: null, err: '', loaded: false, open: null, removeAsk: null };
+const O = { overview: null, items: [], plan: null, made: null, err: '', loaded: false, open: null, removeAsk: null, lockNote: false };
 
 /* ---------- server ---------- */
 async function ouristLoad() {
@@ -207,17 +207,25 @@ function vInviteCard() {
   const p = O.plan;
   if (!p) return `<section class="card sec stack"><h2>Invite <em>someone</em></h2><p class="small muted">${kept('Invite new people and start shared calendars in Ourist in the app, where your plan is checked. One person comes with Plus, and up to six with Pro. Saying yes is free.')}</p></section>`;
   const made = O.made && !O.made.calendar ? vMadeLink() : '';
-  if (!p.can_invite) {
-    const unseen = p.plan === 'free' && !p.known ? ' Already have Plus or Pro? Open The Hourist once, and it shows here.' : '';
-    return `<section class="card sec stack"><h2>Invite <em>someone</em></h2><p class="small muted">${kept(planLimitText() + unseen)}</p>${made}</section>`;
+  // Pro at six people: just the fact, no offer.
+  if (!p.can_invite && p.plan === 'pro') {
+    return `<section class="card sec stack"><h2>Invite <em>someone</em></h2><p class="small muted">${kept(planLimitText())}</p>${made}</section>`;
   }
+  // No room on this plan: the form shows with a Plus tag, and what the plan covers is said only
+  // after a tap on Send invite or Make a link, as in the app (Dec 25, 2026).
+  const locked = !p.can_invite;
+  const unseen = locked && p.plan === 'free' && !p.known ? ' Already have Plus or Pro? Open The Hourist once, and it shows here.' : '';
+  const lockNote = locked && O.lockNote ? `<p class="small" role="status">${kept(planLimitText() + unseen)}</p>` : '';
   const levels = Object.entries(LEVELS).map(([k, v]) => `<label class="opt"><input type="radio" name="level" value="${k}" ${k === 'busy' ? 'checked' : ''}><span><b>${esc(v.label)}</b><small>${kept(v.detail)}</small></span></label>`).join('');
   const left = p.max_people - p.sharing_with - p.open_invites;
-  return `<section class="card sec stack"><h2>Invite <em>someone</em></h2>
-    <p class="small muted">${kept(`Invite by email or username, or make a link to send yourself. You can share with ${left === 1 ? 'one more person' : `${left} more people`}.`)}</p>
+  const lead = locked ? 'Invite by email or username, or make a link to send yourself.'
+    : `Invite by email or username, or make a link to send yourself. You can share with ${left === 1 ? 'one more person' : `${left} more people`}.`;
+  const tag = locked ? `<span class="tag">${p.plan === 'plus' ? 'Pro' : 'Plus'}</span>` : '';
+  return `<section class="card sec stack"><h2>Invite <em>someone</em>${tag}</h2>
+    <p class="small muted">${kept(lead)}</p>
     <form id="oInvite" class="stack"><label>Email or username<input name="to" maxlength="120" placeholder="name@example.com or @username" autocomplete="off"></label>
       <fieldset class="stack" style="border:0;padding:0;margin:0"><legend class="small muted">What they see of yours</legend>${levels}</fieldset>
-      <div><button class="btn sm" type="submit" name="how" value="send">Send invite</button> <button class="btn ghost sm" type="submit" name="how" value="link">Make a link</button></div></form>${made}</section>`;
+      <div><button class="btn sm" type="submit" name="how" value="send">Send invite</button> <button class="btn ghost sm" type="submit" name="how" value="link">Make a link</button></div></form>${lockNote}${made}</section>`;
 }
 function vMadeLink() {
   const m = O.made, url = `${CONNECT}?c=${m.code}`;
@@ -285,6 +293,7 @@ function ouristForms() {
   }));
   $('#oInvite')?.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (!O.plan?.can_invite) { O.lockNote = true; render(); return; }
     const f = e.target, how = e.submitter?.value || 'send', to = f.to.value.trim(), level = f.level.value || 'busy';
     const email = to.includes('@') && !to.startsWith('@') ? to : null, handle = !email && to ? to.replace(/^@/, '').toLowerCase() : null;
     if (how === 'send' && !to) { toast('Add their email or username, or make a link.'); return; }
