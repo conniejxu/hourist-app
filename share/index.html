@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- DRAFT, NOT PUBLISHED (Dec 24, 2026). Goes to app.thehourist.com/share/ (the web-links site) at go-live.
+     The app sends people here as https://app.thehourist.com/share/?t=TOKEN. Nothing is stored or sent from this page;
+     it only turns the token into Apple and Google Calendar links. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Add my calendar · The Hourist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --page:#EEF4F9; --ink:#3B2A22; --ivory:#FBF8F3; --muted:#6B5A4F; --eyebrow:#55697A; --line:#E8DFD3; --tint:#E3ECF4; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font-family:Montserrat, -apple-system, sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:460px; margin:0 auto; padding:44px 22px 36px; }
+  .eyebrow { font-weight:600; font-size:12px; letter-spacing:.02em; color:var(--eyebrow); }
+  h1 { font-family:Newsreader, Georgia, serif; font-weight:400; font-size:40px; line-height:1.05; letter-spacing:-.01em; margin:8px 0 14px; }
+  h1 em { font-style:italic; }
+  p { font-size:15px; line-height:1.55; margin:0 0 14px; text-wrap:pretty; }
+  .muted { color:var(--muted); font-size:13px; }
+  .card { background:var(--ivory); border:1px solid var(--line); border-radius:18px; padding:20px; margin:22px 0; }
+  .btn { display:flex; align-items:center; justify-content:center; gap:10px; text-decoration:none; font-weight:600; font-size:14px;
+         border-radius:999px; padding:15px 18px; margin:10px 0; }
+  .fill { background:var(--ink); color:var(--ivory); }
+  .line { border:1px solid var(--ink); color:var(--ink); background:transparent; }
+  .note { background:var(--tint); border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.5; color:var(--ink); }
+  footer { text-align:center; margin-top:28px; }
+  footer a { color:var(--eyebrow); font-size:13px; font-weight:500; text-decoration:none; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">The Hourist</div>
+  <h1>Add my <em>calendar</em></h1>
+
+  <section id="ok" class="hidden">
+    <p>Someone shared their plans from The Hourist with you. Add them once, and they show up next to your own events and stay up to date.</p>
+    <div class="card">
+      <a id="apple" class="btn fill" href="#">Add to Apple Calendar</a>
+      <a id="google" class="btn line" href="#" target="_blank" rel="noopener noreferrer">Add to Google Calendar</a>
+      <p class="muted" style="margin:12px 0 0">On a computer or Android phone, Google Calendar is the easy one. On iPhone, Apple Calendar updates fastest.</p>
+    </div>
+    <div class="note">Google can take a few hours to show changes. Apple Calendar checks about every 15 minutes.</div>
+    <p class="muted" style="margin-top:18px">This link is private to you. If you'd like it to stop, ask the person who sent it to turn it off.</p>
+  </section>
+
+  <section id="bad" class="hidden">
+    <p>This link isn't complete. Ask the person who sent it to share it again from The Hourist.</p>
+  </section>
+
+  <footer><a href="https://apps.apple.com/app/id6842365926">Get The Hourist</a></footer>
+</main>
+<script>
+  (function () {
+    var t = new URLSearchParams(location.search).get("t") || "";
+    if (!/^hsf_[a-f0-9]{48}$/.test(t)) { document.getElementById("bad").classList.remove("hidden"); return; }
+    var feed = "bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/hourist-calendar?t=" + t;
+    document.getElementById("apple").href = "webcal://" + feed;
+    document.getElementById("google").href = "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent("webcal://" + feed);
+    document.getElementById("ok").classList.remove("hidden");
+    // Keep the token out of the address bar history once the links are built.
+    history.replaceState(null, "", location.pathname);
+  })();
+</script>
+</body>
+</html>
