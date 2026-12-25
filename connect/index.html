@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join me in The Hourist</title><meta name="robots" content="noindex">
+<style>body{font-family:-apple-system,system-ui,sans-serif;background:#F6F1EA;color:#3B2A22;margin:0;padding:48px 24px;text-align:center}
+main{max-width:420px;margin:auto}h1{font-family:Georgia,serif;font-weight:400;font-size:30px}
+code{display:block;background:#fff;border:1px solid #E5DCD0;border-radius:12px;padding:14px;font-size:15px;word-break:break-all;margin:16px 0}
+button,a.b{display:inline-block;background:#3B2A22;color:#fff;border:0;border-radius:999px;padding:12px 22px;font-size:15px;text-decoration:none;margin:6px}
+p{line-height:1.5}</style></head>
+<body><main>
+<h1>Join me in <em>The Hourist</em></h1>
+<p id="lead">Someone wants to share their plans with you. Get The Hourist, then open this link again, or paste the code under Have a code? in People.</p>
+<code id="code">No code in this link.</code>
+<a class="b" id="open" href="hourist://people">Open in The Hourist</a>
+<button id="copy">Copy code</button>
+<a class="b" href="https://apps.apple.com/app/id6842365926">Get The Hourist</a>
+<p style="font-size:13px;opacity:.7">The code works once and lasts 14 days. Saying yes is free.</p>
+</main>
+<script>
+const c=(new URLSearchParams(location.search).get('c')||'').match(/hic_[0-9a-f]{32}/);
+if(c){document.getElementById('code').textContent=c[0];document.getElementById('open').href='hourist://people?c='+c[0];}
+document.getElementById('copy').onclick=()=>{if(c)navigator.clipboard.writeText(c[0]).then(()=>{document.getElementById('copy').textContent='Copied';});};
+</script></body></html>
